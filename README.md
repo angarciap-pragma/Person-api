@@ -1,22 +1,22 @@
-# technology-api
+﻿# person-api
 
-Microservicio para registrar tecnologias objetivo de los bootcamps.
+Reactive microservice that manages person enrollment in bootcamp iterations for On-Class.
 
-## Historia de Usuario 1
+## User Story 7
 
-**Como** admin  
-**Necesito** registrar las tecnologias que seran usadas proximamente por las capacidades  
-**Para** saber a que tecnologias le apunta el bootcamp y agrupar mejor las capacidades.
+As an admin
+I need to enroll a person in a bootcamp iteration
+So that participant assignments are centrally controlled with business rules.
 
-## Reglas de negocio
+## Business Rules Implemented
 
-1. Cada tecnologia tiene 3 campos: `id`, `name`, `description`.
-2. El nombre de la tecnologia no se puede repetir (sin diferencia entre mayusculas/minusculas).
-3. Todas las tecnologias deben tener descripcion.
-4. El nombre tiene maximo 50 caracteres.
-5. La descripcion tiene maximo 90 caracteres.
+1. Bootcamp iteration must exist before enrollment.
+2. A person cannot enroll twice in the same bootcamp iteration.
+3. A person can be enrolled in at most 5 simultaneous bootcamps.
+4. A person cannot enroll in overlapping bootcamp schedules.
+5. Enrollment identity is the person email (case-insensitive).
 
-## Stack tecnico
+## Tech Stack
 
 - Java 21
 - Spring Boot 3.4.3
@@ -24,117 +24,94 @@ Microservicio para registrar tecnologias objetivo de los bootcamps.
 - Spring Data R2DBC (MySQL)
 - Flyway
 - OpenAPI / Swagger
-- JUnit 5 + Reactor Test
+- JUnit 5 + Reactor Test + Mockito
 
-## Arquitectura
+## Architecture
 
-El proyecto sigue enfoque de puertos y adaptadores:
+Hexagonal architecture (ports and adapters):
 
-- `domain`: reglas de negocio y casos de uso.
-- `infrastructure/input/rest`: controlador REST y manejo de errores.
-- `infrastructure/output/mysql`: persistencia en MySQL.
+- `domain`: models, business exceptions, and use-case contracts.
+- `application`: use-case implementation with business orchestration.
+- `infrastructure/input/rest`: WebFlux handler/router, DTOs, exception mapping.
+- `infrastructure/output/mysql`: reactive persistence adapter.
+- `infrastructure/output/webclient`: bootcamp-api integration adapter.
 
-## Endpoint HU1
+## Endpoint HU7
 
-### Crear tecnologia
+### Enroll Person
 
-- **Metodo:** `POST`
-- **Ruta:** `/api/v1/technologies`
-- **HTTP success:** `201 Created`
-
-### Obtener tecnologia por id (soporte HU3 capability-api)
-
-- **Metodo:** `GET`
-- **Ruta:** `/api/v1/technologies/{id}`
-- **HTTP success:** `200 OK`
+- Method: `POST`
+- Path: `/api/v1/persons/enrollments`
+- Success HTTP: `200 OK`
 
 #### Request
 
 ```json
 {
-  "name": "Java",
-  "description": "Lenguaje para desarrollo backend"
+  "email": "student@onclass.com",
+  "bootcampId": 10
 }
 ```
 
-#### Response (201)
+#### Response (200)
 
 ```json
 {
   "id": 1,
-  "name": "Java",
-  "description": "Lenguaje para desarrollo backend"
+  "email": "student@onclass.com",
+  "enrolledBootcampIds": [10]
 }
 ```
 
-#### Errores
+#### Error Codes
 
-- `400 Bad Request`: payload invalido o regla de dominio incumplida.
-- `409 Conflict`: nombre de tecnologia duplicado.
+- `400 Bad Request`: invalid payload or validation rule failure.
+- `404 Not Found`: bootcamp iteration does not exist.
+- `409 Conflict`: duplicate enrollment or schedule overlap.
+- `500 Internal Server Error`: unexpected error or external integration failure.
 
-Ejemplo `409`:
+## Database
 
-```json
-{
-  "timestamp": "2026-03-03T14:20:11.328Z",
-  "status": 409,
-  "message": "Technology name already exists",
-  "path": "/api/v1/technologies"
-}
-```
+Initial migration: `V1__create_table_persons.sql`
 
-## Base de datos
+- table `persons`
+- columns:
+  - `id` (PK auto-increment)
+  - `email` (`VARCHAR(120)`)
+  - `normalized_email` (`VARCHAR(120)`, unique)
+  - `enrolled_bootcamp_ids` (`VARCHAR(255)`, CSV)
 
-Migracion inicial (`V1__create_table_technologies.sql`):
+## Environment Variables
 
-- Tabla `technologies`
-- Columnas:
-  - `id` (PK autoincremental)
-  - `name` (`VARCHAR(50)`)
-  - `normalized_name` (`VARCHAR(50)`, unico)
-  - `description` (`VARCHAR(90)`)
+Configured in `application.properties`:
 
-## Variables de entorno
+- `DB_HOST` (default `localhost`)
+- `DB_PORT` (default `3306`)
+- `DB_NAME` (default `person_db`)
+- `DB_USER` (default `person_user`)
+- `DB_PASSWORD` (default `person_pass`)
+- `BOOTCAMP_API_BASE_URL` (default `http://localhost:8082`)
 
-Configurables en `application.properties`:
+## Local Run
 
-- `DB_HOST` (default: `localhost`)
-- `DB_PORT` (default: `3306`)
-- `DB_NAME` (default: `technology_db`)
-- `DB_USER` (default: `technology_user`)
-- `DB_PASSWORD` (default: `technology_pass`)
-
-## Ejecucion local
-
-1. Levantar MySQL y crear la base de datos `technology_db`.
-2. Ejecutar el proyecto:
-
-```bash
-./gradlew bootRun
-```
-
-En Windows:
+1. Start MySQL and create database `person_db`.
+2. Start `bootcamp-api` on port `8082`.
+3. Run this project:
 
 ```powershell
 .\gradlew.bat bootRun
 ```
 
-La API queda en `http://localhost:8080`.
+Service URL: `http://localhost:8083`
 
-## Documentacion API
+## API Docs
 
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Swagger UI: `http://localhost:8083/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8083/v3/api-docs`
 
-## Pruebas
+## Tests
 
-Ejecutar tests:
-
-```bash
-./gradlew test
-```
-
-En Windows:
+Run tests:
 
 ```powershell
 .\gradlew.bat test

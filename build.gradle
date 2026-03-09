@@ -6,7 +6,7 @@ plugins {
 
 group = 'com.onclass'
 version = '0.0.1-SNAPSHOT'
-description = 'Technology microservice for On-Class bootcamps'
+description = 'Person microservice for On-Class bootcamps'
 
 java {
 	toolchain {
