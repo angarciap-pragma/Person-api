@@ -110,6 +110,30 @@ class EnrollPersonServiceTest {
     }
 
     @Test
+    void shouldEnrollWhenSchedulesDoNotOverlap() {
+        when(bootcampScheduleQueryPort.findByIds(eq(List.of(10L))))
+                .thenReturn(Mono.just(List.of(schedule(10L, "2026-07-01", 4))));
+        when(personRepositoryPort.findByNormalizedEmail("student@email.com"))
+                .thenReturn(Mono.just(Person.rehydrate(1L, "student@email.com", List.of(20L))));
+        when(bootcampScheduleQueryPort.findByIds(eq(List.of(20L))))
+                .thenReturn(Mono.just(List.of(schedule(20L, "2026-04-01", 6))));
+        when(personRepositoryPort.save(any(Person.class)))
+                .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+        when(personRepositoryPort.findAll())
+                .thenReturn(Flux.just(Person.rehydrate(1L, "student@email.com", List.of(20L, 10L))));
+        when(reportCommandPort.syncBootcampParticipants(eq(10L), anyList()))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(service.enroll("student@email.com", 10L))
+                .assertNext(person -> {
+                    assertEquals(2, person.getEnrolledBootcampIds().size());
+                    assertTrue(person.getEnrolledBootcampIds().contains(10L));
+                    assertTrue(person.getEnrolledBootcampIds().contains(20L));
+                })
+                .verifyComplete();
+    }
+
+    @Test
     void shouldFailWhenBootcampScheduleOverlaps() {
         when(bootcampScheduleQueryPort.findByIds(eq(List.of(10L))))
                 .thenReturn(Mono.just(List.of(schedule(10L, "2026-04-10", 8))));

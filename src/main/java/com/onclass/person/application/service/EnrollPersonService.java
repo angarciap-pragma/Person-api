@@ -23,6 +23,9 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @RequiredArgsConstructor
+/**
+ * Implementa el caso de uso encargado de inscribir personas en bootcamps.
+ */
 public class EnrollPersonService implements EnrollPersonUseCase {
 
     private static final int MAX_SIMULTANEOUS_BOOTCAMPS = 5;

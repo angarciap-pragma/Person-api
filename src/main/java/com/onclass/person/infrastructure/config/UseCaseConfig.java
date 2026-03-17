@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class UseCaseConfig {
 
-    // Expone el caso de uso HU7 de inscripciÃ³n.
+    // Expone el caso de uso HU7 de inscripcion.
     @Bean
     public EnrollPersonUseCase enrollPersonUseCase(
             PersonRepositoryPort personRepositoryPort,

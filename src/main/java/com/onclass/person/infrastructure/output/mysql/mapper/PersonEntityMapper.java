@@ -22,7 +22,7 @@ public interface PersonEntityMapper {
         return Person.rehydrate(entity.getId(), entity.getEmail(), deserializeBootcampIds(entity.getEnrolledBootcampIds()));
     }
 
-    // Normaliza email para bÃºsquedas case-insensitive.
+    // Normaliza email para busquedas case-insensitive.
     default String normalizeEmail(String email) {
         return email.toLowerCase(Locale.ROOT);
     }

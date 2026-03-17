@@ -22,6 +22,9 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 import static org.springframework.web.reactive.function.server.RequestPredicates.POST;
 
 // Configura rutas funcionales WebFlux del modulo de personas.
+/**
+ * Configura las rutas funcionales y la documentacion OpenAPI del microservicio de personas.
+ */
 @Configuration
 public class PersonRouter {
 

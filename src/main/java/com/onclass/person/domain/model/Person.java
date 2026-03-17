@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+/**
+ * Representa la entidad de dominio persona y sus reglas de inscripcion.
+ */
 @Getter
 public class Person {
 
